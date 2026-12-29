@@ -12,12 +12,12 @@ if (fs.existsSync(dataDir)) app.setPath('userData', dataDir);
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1440,
-    height: 920,
-    minWidth: 1024,
-    minHeight: 680,
-    backgroundColor: '#14101d',
-    title: 'App de guitarra de Carlos',
+    width: 1600,
+    height: 960,
+    minWidth: 1100,
+    minHeight: 700,
+    backgroundColor: '#100e14',
+    title: 'GuitarCoach, tu guitarra paso a paso',
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
@@ -41,6 +41,7 @@ function createWindow() {
     ses.setDevicePermissionHandler(() => true);
   }
 
+  win.maximize();
   win.loadFile(path.join(__dirname, 'index.html'));
 
   // Enlaces externos (Spotify) se abren en el navegador de Carlos, no dentro de la app.

@@ -1,4 +1,4 @@
-# App de guitarra de Carlos, versión de escritorio Windows
+# GuitarCoach, la app de guitarra de Carlos para Windows
 
 App personal y seria para aprender guitarra desde cero con tu Fender Squier
 Stratocaster y el cable USB del juego de Ubisoft. No depende del navegador ni
@@ -27,15 +27,31 @@ Si el afinador dice que el micrófono está bloqueado, ve a Configuración de
 Windows, Privacidad y seguridad, Micrófono: activa el acceso al micrófono y el
 de aplicaciones de escritorio. Al volver a la app, detecta el cable sola.
 
-## Qué trae
+## Qué trae la versión 2.0
 
-- Curso de 14 lecciones paso a paso desde cero, con estrellas, racha y estadísticas.
-- Mástil visual con notas por letra, pentatónica menor en E y práctica con escucha.
-- Acordes dedo por dedo con sonido, arpegio, rasgueo y revisión cuerda por cuerda con el cable.
-- Afinador real con detección de pitch por autocorrelación y selector de entrada automático.
-- Metrónomo, patrones de rasgueo, entrenador de cambios de acorde y entrenador de tempo.
-- Biblioteca con tus 57 canciones de la playlist Guitarra Carlos, ordenadas por nivel de ruta y dificultad, con enlace de Spotify y las primeras 8 con ficha completa.
-- Modo tocar con acordes grandes, cuenta regresiva, loop por sección y velocidades 50, 75 y 100 por ciento.
+Rediseño completo de la presentación, pensado para empezar desde cero de
+verdad. Cada pantalla cabe completa en la ventana, sin scroll de página:
+solo las listas largas tienen su propio panel interno.
+
+- Inicio con tu guitarra dibujada en grande y cada parte señalada en
+  español simple: clavijero, cejuela, mástil, trastes, cuerdas, cuerpo,
+  pastillas y puente. Tocas un nombre y la app te lo explica.
+- Acordes sobre el mástil acostado como lo ves al tocar: madera, trastes
+  numerados, cuerdas de gruesa a fina y dedos grandes numerados con su
+  nombre, más los pasos en texto simple junto al dibujo. El diagrama de
+  caja de los libros queda tras el botón «Ver diagrama de libro».
+- Curso de 14 lecciones, un paso por vez con botón Siguiente, dibujo
+  grande cuando la lección es de un acorde, estrellas y racha.
+- El mástil completo nota por nota, con mapa para improvisar rock y
+  práctica con escucha por el cable.
+- Afinador grande y simple, cuerda por cuerda, con la aguja y la
+  instrucción de qué hacer con la clavija.
+- Biblioteca con tus 57 canciones en cuadrícula, filtros por nivel y
+  buscador, ficha a pantalla completa y modo tocar con la progresión
+  siempre visible, el acorde actual enorme y el siguiente listo para
+  prepararte, a 50, 75 y 100 por ciento de velocidad.
+- Monitor «Escuchar mi guitarra» en la barra lateral: tu guitarra en
+  tiempo real por tus speakers, tono limpio o rock, con volumen propio.
 
 ## Actualizar la biblioteca después
 
@@ -56,7 +72,7 @@ de aplicaciones de escritorio. Al volver a la app, detecta el cable sola.
 
 El codigo vive en github.com/Predz0rX/guitarcoach. Jarvis sube los
 cambios ahi y Carlos actualiza con un toque: abre la app y, si hay version
-nueva, el boton Actualizar se enciende arriba a la derecha. Al tocarlo bajan
+nueva, el boton Actualizar se enciende en la barra lateral. Al tocarlo bajan
 solo los archivos cambiados, unos pocos KB, la app se reinicia sola y la
 carpeta datos con progreso y biblioteca queda intacta. Nada de comprimir ni
 reinstalar el paquete completo otra vez.

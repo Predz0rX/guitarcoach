@@ -4,67 +4,69 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'">
-<title>App de guitarra de Carlos</title>
+<title>GuitarCoach, tu guitarra paso a paso</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="topbar">
-  <div class="brand">
-    <div class="brand-mark">G</div>
-    <div>
-      <h1>Tu guitarra, paso a paso</h1>
-      <p>Curso desde cero para tu Squier Stratocaster, con tus 57 canciones.</p>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48"><path d="M34 4l10 10-4 4-3-1-9 9c2 4 1 9-3 13s-10 5-15 2C5 38 4 31 8 26c3-4 8-5 12-3l9-9-1-3 6-7z" fill="currentColor"/><circle cx="15" cy="33" r="3.4" fill="#17141f"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">GuitarCoach</div>
+        <div class="brand-sub">Tu guitarra, paso a paso</div>
+      </div>
     </div>
-  </div>
-  <div class="audio-box" aria-live="polite">
-    <div id="audioStatus" class="audio-status waiting">Buscando tu cable...</div>
-    <div class="audio-row">
-      <select id="audioInput" aria-label="Entrada de audio"></select>
-      <button id="testInputBtn" class="btn small" type="button">Probar entrada</button>
-      <button id="toggleListenBtn" class="btn small ghost" type="button">Pausar escucha</button>
-    </div>
-    <div class="level-wrap"><div id="levelBar" class="level-bar"></div></div>
-    <div id="audioHint" class="audio-hint">Conecta el cable de Ubisoft y toca: la app lo detecta sola.</div>
-    <div class="audio-row" style="margin-top:10px">
-      <button id="monitorBtn" class="btn small" type="button">Escuchar mi guitarra</button>
-      <button id="toneCleanBtn" class="btn small" type="button">Limpio</button>
-      <button id="toneRockBtn" class="btn small ghost" type="button">Rock</button>
-      <label class="audio-hint" for="monitorVolume">Volumen</label>
-      <input id="monitorVolume" type="range" min="0" max="100" value="60" style="width:130px">
-    </div>
-    <div class="audio-row" style="margin-top:6px">
-      <select id="audioOutput" aria-label="Salida de audio"></select>
-      <span id="monitorStatus" class="audio-hint">Monitor apagado. Con audífonos suena mejor y sin feedback; con speakers, volumen bajo.</span>
-    </div>
-    <div class="audio-row" style="margin-top:8px">
-      <button id="updateBtn" class="btn small ghost" type="button">Actualizar</button>
-      <span id="updateStatus" class="audio-hint">Buscando actualizaciones...</span>
-    </div>
-  </div>
-</header>
 
-<nav class="tabs" role="tablist">
-  <button class="tab active" data-tab="ruta" type="button">Ruta de lecciones</button>
-  <button class="tab" data-tab="mastil" type="button">Mástil visual</button>
-  <button class="tab" data-tab="acordes" type="button">Acordes</button>
-  <button class="tab" data-tab="afinador" type="button">Afinador</button>
-  <button class="tab" data-tab="ritmo" type="button">Ritmo</button>
-  <button class="tab" data-tab="canciones" type="button">Canciones</button>
-  <button class="tab" data-tab="progreso" type="button">Progreso</button>
-</nav>
+    <nav class="nav" id="mainNav" aria-label="Secciones"></nav>
 
-<main>
-  <section id="tab-ruta" class="panel active"></section>
-  <section id="tab-mastil" class="panel"></section>
-  <section id="tab-acordes" class="panel"></section>
-  <section id="tab-afinador" class="panel"></section>
-  <section id="tab-ritmo" class="panel"></section>
-  <section id="tab-canciones" class="panel"></section>
-  <section id="tab-progreso" class="panel"></section>
-</main>
+    <div class="side-audio">
+      <div class="side-audio-title">Tu guitarra conectada</div>
+      <div id="audioStatus" class="audio-status waiting">Buscando tu cable...</div>
+      <div class="level-wrap" aria-hidden="true"><div id="levelBar" class="level-bar"></div></div>
+      <button id="monitorBtn" class="btn btn-monitor" type="button">Escuchar mi guitarra</button>
+      <div class="tone-row" role="group" aria-label="Tono">
+        <button id="toneCleanBtn" class="tone active" type="button">Limpio</button>
+        <button id="toneRockBtn" class="tone" type="button">Rock</button>
+      </div>
+      <label class="vol-label" for="monitorVolume">Volumen
+        <input id="monitorVolume" type="range" min="0" max="100" value="60">
+      </label>
+      <div id="monitorStatus" class="side-hint">Apagado. Enciéndelo y te escuchas por tus speakers.</div>
+      <details class="audio-more">
+        <summary>Entrada y salida de audio</summary>
+        <select id="audioInput" aria-label="Entrada de audio"></select>
+        <select id="audioOutput" aria-label="Salida de audio"></select>
+        <div class="audio-more-row">
+          <button id="testInputBtn" class="btn btn-small" type="button">Probar entrada</button>
+          <button id="toggleListenBtn" class="btn btn-small btn-ghost" type="button">Pausar escucha</button>
+        </div>
+        <div id="audioHint" class="side-hint">Conecta el cable de Ubisoft y toca: la app lo detecta sola.</div>
+      </details>
+    </div>
 
-<div id="playOverlay" class="overlay hidden" role="dialog" aria-modal="true"></div>
-<div id="songEditor" class="overlay hidden" role="dialog" aria-modal="true"></div>
+    <div class="side-update">
+      <button id="updateBtn" class="btn btn-update" type="button">Actualizar</button>
+      <div id="updateStatus" class="side-hint">Buscando actualizaciones...</div>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <header class="stage-head">
+      <div>
+        <h1 id="screenTitle">Inicio</h1>
+        <p id="screenSub"></p>
+      </div>
+      <div class="head-stats" id="headStats"></div>
+    </header>
+    <section id="screen" class="screen" aria-live="polite"></section>
+  </main>
+</div>
+
+<div id="playOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Modo tocar"></div>
+<div id="songEditor" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Editar canción"></div>
 <div id="toast" class="toast hidden" aria-live="polite"></div>
 
 <script src="data.js"></script>

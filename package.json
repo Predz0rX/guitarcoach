@@ -1,6 +1,6 @@
 {
   "name": "guitarcoach",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "description": "App de guitarra de Carlos: curso desde cero, afinador por cable USB, biblioteca de canciones",
   "main": "src/main.js",
   "scripts": {
