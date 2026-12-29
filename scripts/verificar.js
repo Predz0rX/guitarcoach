@@ -52,7 +52,9 @@ assert.strictEqual(silencio.freq, -1, 'silencio no inventa nota');
 // Cero em dashes en interfaz, instalador y README.
 const files = [
   'src/index.html', 'src/styles.css', 'src/data.js', 'src/audio.js', 'src/app.js', 'src/main.js', 'src/preload.js',
-  'installer/Instalar-AppGuitarraCarlos.ps1', 'installer/Instalar.bat', 'README.md'
+  'installer/Instalar-AppGuitarraCarlos.ps1', 'installer/Instalar.bat',
+  'installer/Actualizar-desde-GitHub.bat', 'installer/Poner-icono-GuitarCoach.bat',
+  'assets/guitarcoach.svg', 'README.md'
 ];
 files.forEach(rel => {
   const full = path.join(root, rel);
@@ -65,3 +67,30 @@ files.forEach(rel => {
 console.log('OK: 14 lecciones, 57 canciones (18/18/21), 8 fichas completas.');
 console.log('OK: audio automatico, prioridad del cable, memoria, caida con gracia y pitch E2/A4 verificados.');
 console.log('OK: cero em dashes en interfaz, instalador y README.');
+
+// 2.1: graficos en cada paso, perspectiva suave e icono propio.
+const appJs = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+assert(appJs.includes('function lessonVisual(lesson, step)'), 'existe lessonVisual');
+[1, 2, 3, 4].forEach(id => assert(appJs.includes('if (id === ' + id + ')'), 'graficos para la leccion ' + id));
+assert(appJs.includes("neckViewToggleHTML") && appJs.includes('En perspectiva'), 'interruptor de perspectiva presente');
+assert(appJs.includes('guitarcoachNeckView'), 'la vista del mastil se recuerda');
+const mainJs = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
+assert(mainJs.includes('ICON_PNG_BASE64') && mainJs.includes('icon: appIcon()'), 'la ventana usa el icono propio');
+const version = JSON.parse(fs.readFileSync(path.join(root, 'src', 'version.json'), 'utf8'));
+const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+assert.strictEqual(version.version, pkg.version, 'version.json y package.json coinciden');
+assert.strictEqual(version.files.length, 8, 'el actualizador sigue bajando los 8 archivos de src');
+const ico = fs.readFileSync(path.join(root, 'assets', 'guitarcoach.ico'));
+assert.strictEqual(ico.readUInt16LE(0), 0, 'ico: reservado en cero');
+assert.strictEqual(ico.readUInt16LE(2), 1, 'ico: tipo icono');
+const icoCount = ico.readUInt16LE(4);
+const icoSizes = [];
+for (let i = 0; i < icoCount; i++) icoSizes.push(ico[6 + i * 16] || 256);
+assert.deepStrictEqual(icoSizes, [16, 24, 32, 48, 64, 128, 256], 'ico multi tamano 16 a 256, salio ' + icoSizes.join(','));
+[16, 24, 32, 48, 64, 128, 256].forEach(size => {
+  const png = fs.readFileSync(path.join(root, 'assets', 'guitarcoach-' + size + '.png'));
+  assert.strictEqual(png.readUInt32BE(16), size, 'png ' + size + ' de ancho');
+  assert.strictEqual(png.readUInt32BE(20), size, 'png ' + size + ' de alto');
+});
+assert(fs.existsSync(path.join(root, 'installer', 'Poner-icono-GuitarCoach.bat')), 'script de icono presente');
+console.log('OK: graficos de leccion, perspectiva suave, icono multi tamano y version ' + version.version + ' verificados.');

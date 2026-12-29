@@ -27,6 +27,24 @@ Si el afinador dice que el micrófono está bloqueado, ve a Configuración de
 Windows, Privacidad y seguridad, Micrófono: activa el acceso al micrófono y el
 de aplicaciones de escritorio. Al volver a la app, detecta el cable sola.
 
+## Qué trae la versión 2.1
+
+- Icono propio de GuitarCoach, púa con mástil: la ventana y la barra de
+  tareas lo usan al abrir. Para el acceso directo del escritorio, corre
+  una sola vez `installer/Poner-icono-GuitarCoach.bat`: baja el icono
+  desde el repo a `G:\AppGuitarraCarlos`, actualiza el acceso directo
+  «App de guitarra de Carlos» y no toca la carpeta `datos`. El icono
+  dentro del archivo .exe solo cambia al reempaquetar la app completa,
+  cosa que no hace falta para lo que ves cada día.
+- Cada paso de las 14 lecciones trae un dibujo grande y útil: las
+  lecciones 1 a 4 ya no son solo texto, traen cuerdas con nombre,
+  controles de la Strat, postura, cómo agarrar la púa, el cable, el
+  afinador cuerda por cuerda y el metrónomo dibujado.
+- Vista del mástil «De frente / En perspectiva» en Acordes y en el modo
+  tocar: la perspectiva es suave, como mirar el mástil desde tu posición
+  al tocar, con trastes y dedos todavía bien legibles. Tu elección se
+  recuerda.
+
 ## Qué trae la versión 2.0
 
 Rediseño completo de la presentación, pensado para empezar desde cero de

@@ -1,5 +1,6 @@
 'use strict';
-/* GuitarCoach 2.0: rediseño completo para empezar desde cero de verdad.
+/* GuitarCoach 2.1: icono propio, graficos en cada paso de leccion y
+   vista del mastil con perspectiva suave opcional. Rediseño 2.0:
    Una tarea por pantalla, cero scroll de pagina, dibujos grandes que se
    entienden sin manual. El contenido es el mismo: 14 lecciones, 57
    canciones, afinador, escucha, monitor y actualizador desde GitHub. */
@@ -82,6 +83,23 @@ function fretX(fret) {
   return 1 - Math.pow(2, -fret / 12);
 }
 let svgUid = 0;
+let neckView = 'frente';
+try { neckView = localStorage.getItem('guitarcoachNeckView') === 'perspectiva' ? 'perspectiva' : 'frente'; } catch (e) { /* sin guardado */ }
+function setNeckView(v) {
+  neckView = v === 'perspectiva' ? 'perspectiva' : 'frente';
+  try { localStorage.setItem('guitarcoachNeckView', neckView); } catch (e) { /* sin guardado */ }
+}
+function neckViewToggleHTML() {
+  return '<div class="view-toggle" role="group" aria-label="Vista del mástil">' +
+    '<button class="view-btn' + (neckView === 'frente' ? ' sel' : '') + '" data-neck-view="frente" type="button">De frente</button>' +
+    '<button class="view-btn' + (neckView === 'perspectiva' ? ' sel' : '') + '" data-neck-view="perspectiva" type="button">En perspectiva</button></div>';
+}
+function bindNeckViewToggle(rerender) {
+  $$('[data-neck-view]').forEach(btn => btn.addEventListener('click', () => {
+    setNeckView(btn.dataset.neckView);
+    rerender();
+  }));
+}
 function neckSVG(name, opts) {
   const o = Object.assign({ steps: false, compact: false }, opts || {});
   const chord = DATA.chords[name];
@@ -103,6 +121,18 @@ function neckSVG(name, opts) {
   const x0 = fretX(startFret), x1 = fretX(endFret);
   const fx = f => neckX + ((fretX(f) - x0) / (x1 - x0)) * neckW;
   const stringY = si => neckY + rowH * (si + 0.5);
+  // Perspectiva suave: como mirar el mastil desde tu posicion al tocar.
+  // El lado del clavijero se ve un poco mas lejos y angosto, el lado del
+  // cuerpo un poco mas cerca y ancho. Las etiquetas no se deforman.
+  const persp = (o.view || neckView) === 'perspectiva';
+  const centerY = neckY + neckH / 2;
+  const P = (x, y) => {
+    if (!persp) return [x, y];
+    const t = Math.max(0, Math.min(1.08, (x - neckX) / neckW));
+    const scale = 0.84 + 0.27 * t;
+    return [x, centerY + (y - centerY) * scale];
+  };
+  const pts = arr => arr.map(([x, y]) => P(x, y).join(',')).join(' ');
   const rootString = chord.frets.findIndex(f => f >= 0);
   const inlays = [3, 5, 7, 9, 15, 17, 19, 21];
   let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Dónde van los dedos en el acorde ' + esc(name) + '">';
@@ -111,42 +141,52 @@ function neckSVG(name, opts) {
     '<linearGradient id="woodEdge' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
     '<stop offset="0" stop-color="#a9743f"/><stop offset="1" stop-color="#7c5228"/></linearGradient></defs>';
   // Direccion: donde queda cada extremo
-  s += '<text x="' + neckX + '" y="22" font-size="16" font-weight="700" fill="#b8b0c6">← hacia el clavijero</text>';
-  s += '<text x="' + (neckX + neckW) + '" y="22" font-size="16" font-weight="700" fill="#b8b0c6" text-anchor="end">hacia el cuerpo →</text>';
-  // Madera del mastil con borde
-  s += '<rect x="' + (neckX - 7) + '" y="' + (neckY - 9) + '" width="' + (neckW + 14) + '" height="' + (neckH + 18) + '" rx="14" fill="url(#woodEdge' + uid + ')"/>';
-  s += '<rect x="' + neckX + '" y="' + neckY + '" width="' + neckW + '" height="' + neckH + '" rx="9" fill="url(#wood' + uid + ')"/>';
+  s += '<text x="' + neckX + '" y="13" font-size="15" font-weight="700" fill="#b8b0c6">← hacia el clavijero</text>';
+  s += '<text x="' + (neckX + neckW) + '" y="13" font-size="15" font-weight="700" fill="#b8b0c6" text-anchor="end">hacia el cuerpo →</text>';
+  // Madera del mastil con borde. En perspectiva es un trapecio suave
+  // con un canto inferior que da profundidad sin tapar trastes ni dedos.
+  if (persp) {
+    const bl = P(neckX - 7, neckY + neckH + 9), br = P(neckX + neckW + 7, neckY + neckH + 9);
+    s += '<polygon points="' + bl.join(',') + ' ' + br.join(',') + ' ' + (br[0] - 10) + ',' + (br[1] + 16) + ' ' + (bl[0] - 10) + ',' + (bl[1] + 16) + '" fill="#4a2f18"/>';
+    s += '<polygon points="' + pts([[neckX - 7, neckY - 9], [neckX + neckW + 7, neckY - 9], [neckX + neckW + 7, neckY + neckH + 9], [neckX - 7, neckY + neckH + 9]]) + '" fill="url(#woodEdge' + uid + ')"/>';
+    s += '<polygon points="' + pts([[neckX, neckY], [neckX + neckW, neckY], [neckX + neckW, neckY + neckH], [neckX, neckY + neckH]]) + '" fill="url(#wood' + uid + ')"/>';
+  } else {
+    s += '<rect x="' + (neckX - 7) + '" y="' + (neckY - 9) + '" width="' + (neckW + 14) + '" height="' + (neckH + 18) + '" rx="14" fill="url(#woodEdge' + uid + ')"/>';
+    s += '<rect x="' + neckX + '" y="' + neckY + '" width="' + neckW + '" height="' + neckH + '" rx="9" fill="url(#wood' + uid + ')"/>';
+  }
   // Vetitas de madera
   for (let i = 0; i < 7; i++) {
     const y = neckY + 14 + i * (neckH - 28) / 6;
-    s += '<path d="M' + neckX + ' ' + y + ' q ' + (neckW * 0.3) + ' ' + (i % 2 ? 5 : -5) + ' ' + (neckW * 0.6) + ' 0 t ' + (neckW * 0.4) + ' 0" stroke="rgba(0,0,0,0.16)" stroke-width="3" fill="none"/>';
+    const a = P(neckX, y), b = P(neckX + neckW, y);
+    s += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="rgba(0,0,0,0.16)" stroke-width="3"/>';
   }
   // Marcadores de posicion entre trastes
   for (let f = startFret + 1; f <= endFret; f++) {
     const cx = (fx(f - 1) + fx(f)) / 2;
     if (inlays.includes(f)) {
-      s += '<circle cx="' + cx + '" cy="' + (neckY + neckH / 2) + '" r="11" fill="rgba(247,243,234,0.82)"/>';
+      s += '<circle cx="' + cx + '" cy="' + P(cx, neckY + neckH / 2)[1] + '" r="11" fill="rgba(247,243,234,0.82)"/>';
     }
     if (f === 12) {
-      s += '<circle cx="' + cx + '" cy="' + (neckY + neckH * 0.28) + '" r="11" fill="rgba(247,243,234,0.82)"/>' +
-           '<circle cx="' + cx + '" cy="' + (neckY + neckH * 0.72) + '" r="11" fill="rgba(247,243,234,0.82)"/>';
+      s += '<circle cx="' + cx + '" cy="' + P(cx, neckY + neckH * 0.28)[1] + '" r="11" fill="rgba(247,243,234,0.82)"/>' +
+           '<circle cx="' + cx + '" cy="' + P(cx, neckY + neckH * 0.72)[1] + '" r="11" fill="rgba(247,243,234,0.82)"/>';
     }
   }
   // Trastes: barras de metal. La cejuela (traste 0) es gruesa y clara.
   for (let f = startFret; f <= endFret; f++) {
     const x = fx(f);
+    const top = P(x, neckY - 4), bot = P(x, neckY + neckH + 4);
     if (f === 0) {
-      s += '<rect x="' + (x - 5) + '" y="' + (neckY - 4) + '" width="11" height="' + (neckH + 8) + '" rx="3" fill="#f3ead8"/>';
+      s += '<line x1="' + top[0] + '" y1="' + top[1] + '" x2="' + bot[0] + '" y2="' + bot[1] + '" stroke="#f3ead8" stroke-width="11" stroke-linecap="round"/>';
     } else {
-      s += '<rect x="' + (x - 2.5) + '" y="' + neckY + '" width="5" height="' + neckH + '" rx="2" fill="#d9d4c8"/>' +
-           '<rect x="' + (x - 2.5) + '" y="' + neckY + '" width="2" height="' + neckH + '" fill="rgba(255,255,255,0.65)"/>';
+      s += '<line x1="' + top[0] + '" y1="' + top[1] + '" x2="' + bot[0] + '" y2="' + bot[1] + '" stroke="#d9d4c8" stroke-width="5" stroke-linecap="round"/>' +
+           '<line x1="' + (top[0] - 1.4) + '" y1="' + top[1] + '" x2="' + (bot[0] - 1.4) + '" y2="' + bot[1] + '" stroke="rgba(255,255,255,0.65)" stroke-width="2"/>';
     }
   }
   // Numeros de traste, grandes, debajo de cada espacio
   for (let f = Math.max(1, startFret + (startFret === 0 ? 1 : 0)); f <= endFret; f++) {
     if (f <= startFret) continue;
     const cx = (fx(f - 1) + fx(f)) / 2;
-    s += '<text x="' + cx + '" y="' + (neckY + neckH + 40) + '" font-size="24" font-weight="850" fill="#f7f3ea" text-anchor="middle">' + f + '</text>';
+    s += '<text x="' + cx + '" y="' + (neckY + neckH + 47) + '" font-size="24" font-weight="850" fill="#f7f3ea" text-anchor="middle">' + f + '</text>';
   }
   s += '<text x="' + (neckX + neckW / 2) + '" y="' + (H - 6) + '" font-size="16" font-weight="700" fill="#b8b0c6" text-anchor="middle">Número de traste: cuenta desde la cejuela, la barrita clara de la izquierda</text>';
   // Cuerdas, de gruesa a fina, con su nombre y su X u O
@@ -163,10 +203,11 @@ function neckSVG(name, opts) {
     } else if (fret === 0) {
       s += '<circle cx="' + (gutL - 29) + '" cy="' + y + '" r="14" fill="none" stroke="#4ade80" stroke-width="5.5"/>';
     }
-    s += '<line x1="' + neckX + '" y1="' + y + '" x2="' + (neckX + neckW + 26) + '" y2="' + y + '" ' +
+    const yL = P(neckX, y)[1], yR = P(neckX + neckW + 26, y)[1];
+    s += '<line x1="' + neckX + '" y1="' + yL + '" x2="' + (neckX + neckW + 26) + '" y2="' + yR + '" ' +
       'stroke="' + (muted ? 'rgba(200,190,180,0.34)' : '#e8e2d2') + '" stroke-width="' + stringWidths[si] + '" stroke-linecap="round"/>';
     if (muted) {
-      s += '<line x1="' + neckX + '" y1="' + y + '" x2="' + (neckX + neckW) + '" y2="' + y + '" stroke="rgba(251,113,133,0.28)" stroke-width="' + (stringWidths[si] + 5) + '"/>';
+      s += '<line x1="' + neckX + '" y1="' + yL + '" x2="' + (neckX + neckW) + '" y2="' + P(neckX + neckW, y)[1] + '" stroke="rgba(251,113,133,0.28)" stroke-width="' + (stringWidths[si] + 5) + '"/>';
     }
   });
   // Dedos: circulos grandes numerados, color por dedo
@@ -174,19 +215,20 @@ function neckSVG(name, opts) {
     if (fret <= 0) return;
     const finger = chord.fingers[si] || 1;
     const cx = (fx(fret - 1) + fx(fret)) / 2;
-    const cy = stringY(si);
+    const cy = P(cx, stringY(si))[1];
     const isRoot = si === rootString;
-    s += '<circle cx="' + cx + '" cy="' + (cy + 4) + '" r="27" fill="rgba(0,0,0,0.38)"/>';
-    s += '<circle cx="' + cx + '" cy="' + cy + '" r="27" fill="' + FINGER_COLORS[finger] + '" stroke="#ffffff" stroke-width="4"/>';
-    if (isRoot) s += '<circle cx="' + cx + '" cy="' + cy + '" r="33" fill="none" stroke="#f5b544" stroke-width="3" stroke-dasharray="5 6"/>';
+    const fr = persp ? 25 + 5 * Math.max(0, Math.min(1, (cx - neckX) / neckW)) : 27;
+    s += '<circle cx="' + cx + '" cy="' + (cy + 4) + '" r="' + fr + '" fill="rgba(0,0,0,0.38)"/>';
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + fr + '" fill="' + FINGER_COLORS[finger] + '" stroke="#ffffff" stroke-width="4"/>';
+    if (isRoot) s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (fr + 6) + '" fill="none" stroke="#f5b544" stroke-width="3" stroke-dasharray="5 6"/>';
     s += '<text x="' + cx + '" y="' + (cy + 10) + '" font-size="29" font-weight="920" fill="#1d1206" text-anchor="middle">' + finger + '</text>';
   });
   // Flecha de ataque sobre las cuerdas que si suenan
   const sounding = chord.frets.map((f, si) => f >= 0 ? si : -1).filter(si => si >= 0);
   if (sounding.length) {
     const ax = neckX + neckW + 52;
-    const ay1 = stringY(Math.min(...sounding)) - 8;
-    const ay2 = stringY(Math.max(...sounding)) + 8;
+    const ay1 = P(ax, stringY(Math.min(...sounding)) - 8)[1];
+    const ay2 = P(ax, stringY(Math.max(...sounding)) + 8)[1];
     s += '<line x1="' + ax + '" y1="' + ay1 + '" x2="' + ax + '" y2="' + (ay2 - 14) + '" stroke="#2dd4bf" stroke-width="7" stroke-linecap="round"/>';
     s += '<path d="M' + (ax - 13) + ' ' + (ay2 - 20) + ' L' + ax + ' ' + (ay2 + 4) + ' L' + (ax + 13) + ' ' + (ay2 - 20) + ' Z" fill="#2dd4bf"/>';
     s += '<text x="' + ax + '" y="' + (ay1 - 16) + '" font-size="16" font-weight="800" fill="#2dd4bf" text-anchor="middle">ataca</text>';
@@ -459,6 +501,379 @@ function renderInicio() {
 /* ============================================================
    LECCIONES: un paso por vez, dibujo grande cuando aplica
    ============================================================ */
+/* ============================================================
+   GRAFICOS DE LECCION: cada paso de las 14 lecciones trae un
+   dibujo grande y util, no decoracion. Mismo lenguaje visual
+   de la 2.0: madera, colores por dedo, texto simple y grande.
+   ============================================================ */
+function lvSvg(inner, label) {
+  return '<svg viewBox="0 0 640 420" role="img" aria-label="' + esc(label) + '">' +
+    '<rect x="4" y="4" width="632" height="412" rx="22" fill="rgba(255,255,255,0.035)" stroke="rgba(255,255,255,0.09)"/>' +
+    inner + '</svg>';
+}
+function lvText(x, y, text, size, fill, anchor, weight) {
+  return '<text x="' + x + '" y="' + y + '" font-size="' + (size || 20) + '" font-weight="' + (weight || 750) +
+    '" fill="' + (fill || '#f7f3ea') + '" text-anchor="' + (anchor || 'middle') + '">' + esc(text) + '</text>';
+}
+function lvStrings(highlight, title) {
+  const widths = [8, 7, 6, 4.6, 3.6, 2.6];
+  let s = lvText(320, 48, title || 'Las 6 cuerdas, de gruesa a fina', 25, '#f7f3ea', 'middle', 880);
+  STRING_NAMES.forEach((n, i) => {
+    const y = 96 + i * 48;
+    const on = highlight === i || highlight === -1;
+    s += '<text x="58" y="' + (y + 11) + '" font-size="32" font-weight="920" fill="' + (on ? '#f7f3ea' : '#6f6784') + '">' + n + '</text>';
+    s += '<text x="102" y="' + (y + 8) + '" font-size="17" font-weight="700" fill="#8d84a3">' + STRING_ORDINAL[i] + '</text>';
+    s += '<line x1="196" y1="' + y + '" x2="548" y2="' + y + '" stroke="' + (highlight === i ? '#f5b544' : on ? '#e8e2d2' : 'rgba(232,226,210,0.3)') +
+      '" stroke-width="' + widths[i] + '" stroke-linecap="round"/>';
+    if (highlight === i) s += '<circle cx="372" cy="' + y + '" r="17" fill="#f5b544" stroke="#fff" stroke-width="3.5"/>';
+  });
+  s += lvText(320, 402, 'Arriba la gruesa E, abajo la fina e. Así va en todos los dibujos.', 17, '#b8b0c6');
+  return lvSvg(s, 'Las seis cuerdas de gruesa a fina');
+}
+function lvControls(kind) {
+  let s = '';
+  if (kind === 'selector') {
+    s += lvText(320, 52, 'El selector elige el tono', 27, '#f7f3ea', 'middle', 880);
+    s += '<path d="M120 330 C170 210 300 150 470 170 C560 182 585 280 520 345 C450 415 210 415 145 375 C110 353 108 360 120 330 Z" fill="#a11f35"/>';
+    [245, 330, 415].forEach((x, i) => {
+      s += '<rect x="' + (x - 20) + '" y="218" width="40" height="104" rx="12" fill="' + (i === 2 ? '#f5b544' : '#f7f1e2') + '"/>';
+    });
+    s += '<rect x="205" y="345" width="150" height="17" rx="8.5" transform="rotate(-18 280 353)" fill="#f7f1e2"/>';
+    s += '<circle cx="218" cy="367" r="17" fill="#2dd4bf" stroke="#fff" stroke-width="4"/>';
+    s += lvText(245, 200, 'mástil', 18, '#b8b0c6') + lvText(415, 200, 'puente', 18, '#f5b544');
+    s += lvText(320, 402, 'Hacia el puente: brillante. Hacia el mástil: cálido.', 18, '#b8b0c6');
+  } else if (kind === 'volumen') {
+    s += lvText(320, 52, 'Volumen y tonos al máximo', 27, '#f7f3ea', 'middle', 880);
+    [['Volumen', 170], ['Tono', 320], ['Tono', 470]].forEach(([label, x]) => {
+      s += '<circle cx="' + x + '" cy="205" r="72" fill="#f7f1e2" stroke="#cbbfa4" stroke-width="5"/>';
+      s += '<line x1="' + x + '" y1="205" x2="' + (x + 46) + '" y2="159" stroke="#a11f35" stroke-width="11" stroke-linecap="round"/>';
+      s += '<circle cx="' + x + '" cy="205" r="15" fill="#d8cdb2"/>';
+      s += lvText(x, 322, label, 21, '#f7f3ea', 'middle', 850);
+      s += lvText(x, 350, 'al máximo', 17, '#4ade80');
+    });
+    s += lvText(320, 402, 'Así el cable escucha tu guitarra limpia y fuerte.', 18, '#b8b0c6');
+  } else {
+    s += lvText(320, 52, 'La palanca, quieta por ahora', 27, '#f7f3ea', 'middle', 880);
+    s += '<rect x="150" y="150" width="250" height="120" rx="16" fill="#cfc9ba"/>';
+    for (let k = 0; k < 6; k++) s += '<line x1="150" y1="' + (168 + k * 18) + '" x2="560" y2="' + (168 + k * 18) + '" stroke="#e8e2d2" stroke-width="' + (5 - k * 0.6) + '"/>';
+    s += '<path d="M390 258 q90 26 118 96" stroke="#f7f1e2" stroke-width="17" fill="none" stroke-linecap="round"/>';
+    s += '<circle cx="512" cy="360" r="22" fill="#f7f1e2"/>';
+    s += '<g stroke="#fb7185" stroke-width="15" stroke-linecap="round"><line x1="430" y1="250" x2="560" y2="380"/><line x1="560" y1="250" x2="430" y2="380"/></g>';
+    s += lvText(275, 330, 'puente', 20, '#b8b0c6');
+    s += lvText(320, 402, 'Sin técnica, la palanca desafina. Hoy no la tocas.', 18, '#b8b0c6');
+  }
+  return lvSvg(s, 'Controles de tu Strat');
+}
+function lvPosture() {
+  let s = lvText(320, 46, 'Postura sin tensión', 27, '#f7f3ea', 'middle', 880);
+  // silla
+  s += '<line x1="205" y1="332" x2="390" y2="332" stroke="#8d84a3" stroke-width="14" stroke-linecap="round"/>';
+  s += '<line x1="232" y1="332" x2="218" y2="398" stroke="#8d84a3" stroke-width="11" stroke-linecap="round"/>';
+  s += '<line x1="365" y1="332" x2="382" y2="398" stroke="#8d84a3" stroke-width="11" stroke-linecap="round"/>';
+  // pierna derecha y torso recto
+  s += '<path d="M318 268 L438 302 L444 392" stroke="#3b3550" stroke-width="32" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  s += '<path d="M315 150 L318 272" stroke="#2dd4bf" stroke-width="42" stroke-linecap="round"/>';
+  s += '<circle cx="315" cy="108" r="37" fill="#f2c49b"/>';
+  s += '<path d="M282 96 a37 37 0 0 1 66 0 l0 -8 a37 30 0 0 0 -66 0 Z" fill="#3b2a20"/>';
+  // mastil hacia arriba a la izquierda, cuerpo sobre la pierna
+  s += '<path d="M92 132 L392 252 L372 300 L72 180 Z" fill="#7d5230"/>';
+  s += '<path d="M92 132 L70 118 C48 108 34 132 48 152 L72 180 Z" fill="#c9a166"/>';
+  s += '<path d="M360 228 C425 205 512 240 520 310 C527 375 452 412 385 390 C322 370 306 262 360 228 Z" fill="#a11f35"/>';
+  s += '<ellipse cx="435" cy="312" rx="62" ry="48" fill="#f3ead8"/>';
+  for (let k = 0; k < 6; k++) s += '<line x1="' + (88 + k * 2) + '" y1="' + (146 + k * 8) + '" x2="500" y2="' + (292 + k * 9) + '" stroke="#f2ecdc" stroke-width="2.3"/>';
+  // brazos: izquierdo al mastil, derecho sobre las pastillas
+  s += '<path d="M306 185 L205 205" stroke="#f2c49b" stroke-width="25" stroke-linecap="round"/>';
+  s += '<path d="M330 190 L438 282" stroke="#f2c49b" stroke-width="25" stroke-linecap="round"/>';
+  s += '<circle cx="198" cy="207" r="17" fill="#f2c49b"/><circle cx="445" cy="288" r="17" fill="#f2c49b"/>';
+  s += lvText(132, 92, 'mástil un poco arriba', 18, '#f5b544');
+  s += lvText(505, 150, 'espalda recta', 18, '#2dd4bf');
+  s += lvText(455, 405, 'cuerpo en tu pierna derecha', 17, '#b8b0c6');
+  return lvSvg(s, 'Postura sentado con la guitarra');
+}
+function lvPick(kind) {
+  let s = '';
+  if (kind === 'grip') {
+    s += lvText(320, 48, 'La púa entre pulgar e índice', 27, '#f7f3ea', 'middle', 880);
+    // pua
+    s += '<path d="M320 105 C430 105 485 205 440 300 C405 375 350 430 320 455 C290 430 235 375 200 300 C155 205 210 105 320 105 Z" transform="translate(0,-42) scale(0.92)" fill="#f5b544" stroke="#fff" stroke-width="6"/>';
+    // pulgar e indice como formas suaves encima
+    s += '<g transform="rotate(-14 300 215)"><rect x="150" y="178" width="285" height="76" rx="38" fill="#f2c49b"/><ellipse cx="392" cy="216" rx="30" ry="22" fill="#f7dcc2"/></g>';
+    s += '<g transform="rotate(10 320 315)"><rect x="185" y="282" width="270" height="68" rx="34" fill="#e8b58c"/><ellipse cx="415" cy="316" rx="27" ry="20" fill="#f2d2b2"/></g>';
+    s += lvText(320, 392, 'Solo asoma la puntita. Firme, sin apretar de más.', 19, '#b8b0c6');
+    s += lvText(118, 150, 'pulgar', 18, '#f2c49b') + lvText(520, 330, 'índice', 18, '#e8b58c');
+  } else if (kind === 'float') {
+    s += lvText(320, 48, 'La mano derecha flota', 27, '#f7f3ea', 'middle', 880);
+    s += '<path d="M90 300 C150 210 300 185 430 215 C540 240 575 330 500 380 C410 435 150 420 105 365 C82 337 78 332 90 300 Z" fill="#a11f35"/>';
+    [250, 335, 420].forEach(x => { s += '<rect x="' + (x - 19) + '" y="238" width="38" height="96" rx="11" fill="#f7f1e2"/>'; });
+    for (let k = 0; k < 6; k++) s += '<line x1="80" y1="' + (252 + k * 15) + '" x2="575" y2="' + (252 + k * 15) + '" stroke="#f2ecdc" stroke-width="' + (4.6 - k * 0.55) + '"/>';
+    s += '<path d="M300 95 C370 80 440 125 448 185 C420 228 330 235 282 200 C245 172 252 108 300 95 Z" fill="#f2c49b"/>';
+    s += '<path d="M360 205 L392 268 L340 268 Z" fill="#f5b544" stroke="#fff" stroke-width="4"/>';
+    s += '<g stroke="#2dd4bf" stroke-width="7" stroke-linecap="round"><line x1="205" y1="150" x2="205" y2="205"/><path d="M188 188 L205 214 L222 188" fill="none"/></g>';
+    s += lvText(320, 405, 'Sobre las pastillas, sin apoyarte fuerte en el puente.', 18, '#b8b0c6');
+  } else {
+    s += lvText(320, 48, 'Rasguea hacia abajo, parejo', 27, '#f7f3ea', 'middle', 880);
+    const widths = [8, 7, 6, 4.6, 3.6, 2.6];
+    STRING_NAMES.forEach((n, i) => {
+      const y = 105 + i * 42;
+      s += '<text x="70" y="' + (y + 10) + '" font-size="28" font-weight="920" fill="#f7f3ea">' + n + '</text>';
+      s += '<line x1="130" y1="' + y + '" x2="500" y2="' + y + '" stroke="#e8e2d2" stroke-width="' + widths[i] + '" stroke-linecap="round"/>';
+    });
+    s += '<path d="M545 92 L545 322" stroke="#2dd4bf" stroke-width="12" stroke-linecap="round"/>';
+    s += '<path d="M518 292 L545 340 L572 292 Z" fill="#2dd4bf"/>';
+    s += lvText(320, 392, 'De la gruesa a la fina, despacio, 20 veces.', 19, '#b8b0c6');
+  }
+  return lvSvg(s, 'Cómo agarrar y usar la púa');
+}
+function lvCable() {
+  let s = lvText(320, 48, 'Conecta el cable de Ubisoft', 27, '#f7f3ea', 'middle', 880);
+  s += '<path d="M70 250 C120 185 235 180 285 235 C330 285 300 355 220 365 C140 375 55 320 70 250 Z" fill="#a11f35"/>';
+  s += '<ellipse cx="185" cy="278" rx="62" ry="48" fill="#f3ead8"/>';
+  s += '<circle cx="255" cy="330" r="17" fill="#cfc9ba" stroke="#fff" stroke-width="4"/>';
+  s += '<path d="M270 338 C350 390 405 300 470 330" stroke="#f5b544" stroke-width="11" fill="none" stroke-linecap="round"/>';
+  s += '<rect x="462" y="312" width="58" height="34" rx="7" fill="#cfc9ba"/>';
+  s += '<rect x="520" y="185" width="92" height="170" rx="14" fill="#241f33" stroke="#8d84a3" stroke-width="4"/>';
+  s += '<rect x="538" y="205" width="56" height="86" rx="8" fill="#2dd4bf" opacity="0.75"/>';
+  s += lvText(180, 150, 'tu Strat', 20, '#f7f3ea') + lvText(566, 150, 'tu PC', 20, '#f7f3ea');
+  s += '<circle cx="566" cy="330" r="24" fill="#4ade80"/><path d="M554 330 l9 9 l17 -19" stroke="#100e18" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  s += lvText(320, 405, 'La app lo detecta sola y dice: Cable detectado y listo.', 18, '#b8b0c6');
+  return lvSvg(s, 'Cable de la guitarra a la computadora');
+}
+function lvTuner(si, mode) {
+  const name = STRING_NAMES[si];
+  let s = lvText(320, 48, 'Afina la cuerda ' + name + ', la ' + STRING_ORDINAL[si], 27, '#f7f3ea', 'middle', 880);
+  s += '<circle cx="320" cy="205" r="105" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.14)" stroke-width="3"/>';
+  s += lvText(320, 238, name, 104, mode === 'centro' ? '#4ade80' : '#f7f3ea', 'middle', 920);
+  const needleX = mode === 'baja' ? 190 : mode === 'alta' ? 450 : 320;
+  s += '<line x1="110" y1="345" x2="530" y2="345" stroke="#3b3550" stroke-width="16" stroke-linecap="round"/>';
+  s += '<line x1="320" y1="326" x2="320" y2="364" stroke="#4ade80" stroke-width="8" stroke-linecap="round"/>';
+  s += '<line x1="' + needleX + '" y1="318" x2="' + needleX + '" y2="372" stroke="' + (mode === 'centro' ? '#4ade80' : '#ffffff') + '" stroke-width="11" stroke-linecap="round"/>';
+  s += lvText(145, 398, 'baja: aprieta', 17, '#b8b0c6') + lvText(320, 398, 'centro: afinada', 17, '#4ade80') + lvText(495, 398, 'alta: afloja', 17, '#b8b0c6');
+  if (mode !== 'centro') {
+    const dir = mode === 'baja' ? 1 : -1;
+    s += '<path d="M' + (needleX + 44 * dir) + ' 300 q ' + (34 * dir) + ' -28 ' + (72 * dir) + ' -6" stroke="#f5b544" stroke-width="8" fill="none" stroke-linecap="round"/>';
+    s += '<path d="M' + (needleX + 116 * dir) + ' 294 l ' + (-18 * dir) + ' -4 l ' + (6 * dir) + ' 18 Z" fill="#f5b544"/>';
+  }
+  return lvSvg(s, 'Afinador para la cuerda ' + name);
+}
+function lvMetronome(bpm, label) {
+  let s = lvText(320, 48, label || 'Sigue el pulso, no lo persigas', 27, '#f7f3ea', 'middle', 880);
+  s += '<path d="M255 105 L385 105 L425 350 L215 350 Z" fill="#241f33" stroke="#8d84a3" stroke-width="4"/>';
+  s += '<line x1="320" y1="325" x2="398" y2="145" stroke="#f5b544" stroke-width="11" stroke-linecap="round"/>';
+  s += '<circle cx="320" cy="325" r="17" fill="#f7f3ea"/>';
+  s += '<rect x="382" y="128" width="42" height="30" rx="7" transform="rotate(24 403 143)" fill="#e028e0"/>';
+  s += lvText(150, 205, String(bpm), 64, '#f7f3ea', 'middle', 920);
+  s += lvText(150, 245, 'BPM', 20, '#b8b0c6');
+  [0, 1, 2, 3].forEach(i => {
+    s += '<circle cx="' + (470 + (i % 2) * 62) + '" cy="' + (165 + Math.floor(i / 2) * 72) + '" r="24" fill="' + (i === 0 ? '#f5b544' : '#3b3550') + '"/>';
+    s += lvText(470 + (i % 2) * 62, 174 + Math.floor(i / 2) * 72, String(i + 1), 22, i === 0 ? '#1d1206' : '#f7f3ea', 'middle', 900);
+  });
+  s += lvText(320, 398, 'Un toque por golpe. El 1 suena más fuerte.', 18, '#b8b0c6');
+  return lvSvg(s, 'Metrónomo en ' + bpm + ' BPM');
+}
+function lvProgression(chords, title, sub) {
+  let s = lvText(320, 54, title, 27, '#f7f3ea', 'middle', 880);
+  const n = chords.length;
+  const w = Math.min(128, (560 - (n - 1) * 34) / n);
+  const total = n * w + (n - 1) * 34;
+  let x = 320 - total / 2;
+  chords.forEach((c, i) => {
+    const on = i === 0;
+    s += '<rect x="' + x + '" y="140" width="' + w + '" height="118" rx="20" fill="' + (on ? 'rgba(224,40,224,0.22)' : 'rgba(255,255,255,0.05)') +
+      '" stroke="' + (on ? '#e028e0' : '#3b3550') + '" stroke-width="4"/>';
+    s += lvText(x + w / 2, 202, c, w > 100 ? 40 : 31, '#f7f3ea', 'middle', 920);
+    s += lvText(x + w / 2, 234, on ? 'tocando' : i === 1 ? 'prepárate' : 'luego', 15, on ? '#f0a6f0' : '#8d84a3');
+    if (i < n - 1) s += lvText(x + w + 17, 212, '→', 28, '#8d84a3', 'middle', 900);
+    x += w + 34;
+  });
+  s += '<path d="M520 300 q40 34 -12 48 L150 348 q-44 -14 -8 -48" stroke="#2dd4bf" stroke-width="7" fill="none" stroke-linecap="round"/>';
+  s += '<path d="M128 288 l14 20 l-24 2 Z" fill="#2dd4bf"/>';
+  s += lvText(320, 398, sub || 'La mano derecha no para: la izquierda alcanza.', 18, '#b8b0c6');
+  return lvSvg(s, title);
+}
+function lvStrum(arrows, title, sub) {
+  let s = lvText(320, 54, title, 27, '#f7f3ea', 'middle', 880);
+  const n = arrows.length;
+  const gap = Math.min(86, 540 / n);
+  const startX = 320 - gap * (n - 1) / 2;
+  arrows.forEach((a, i) => {
+    const x = startX + i * gap;
+    const down = a === '↓';
+    s += '<circle cx="' + x + '" cy="190" r="34" fill="' + (down ? 'rgba(245,181,68,0.18)' : 'rgba(45,212,191,0.16)') +
+      '" stroke="' + (down ? '#f5b544' : '#2dd4bf') + '" stroke-width="4"/>';
+    s += lvText(x, 207, a, 42, down ? '#f5b544' : '#2dd4bf', 'middle', 920);
+    s += lvText(x, 258, down ? 'abajo' : 'arriba', 15, '#b8b0c6');
+  });
+  s += '<path d="M150 320 q170 52 340 0" stroke="#8d84a3" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="3 14"/>';
+  s += lvText(320, 398, sub || 'Abajo: de la gruesa a la fina. Arriba: de vuelta.', 18, '#b8b0c6');
+  return lvSvg(s, title);
+}
+function lvDynamics() {
+  let s = lvText(320, 54, 'Suave y fuerte: eso es dinámica', 27, '#f7f3ea', 'middle', 880);
+  s += lvText(175, 120, 'verso suave', 20, '#2dd4bf', 'middle', 850);
+  s += lvText(465, 120, 'coro fuerte', 20, '#e028e0', 'middle', 850);
+  [0, 1, 2, 3].forEach(i => {
+    s += '<rect x="' + (105 + i * 38) + '" y="' + (275 - (18 + i * 7)) + '" width="24" height="' + (18 + i * 7) + '" rx="6" fill="#2dd4bf"/>';
+    s += '<rect x="' + (395 + i * 38) + '" y="' + (275 - (62 + i * 24)) + '" width="24" height="' + (62 + i * 24) + '" rx="6" fill="#e028e0"/>';
+  });
+  s += '<line x1="80" y1="285" x2="560" y2="285" stroke="#3b3550" stroke-width="6" stroke-linecap="round"/>';
+  s += lvText(320, 350, 'Mismos acordes, distinta fuerza de la mano derecha.', 19, '#f7f3ea');
+  s += lvText(320, 398, 'Así vive Smells Like Teen Spirit.', 18, '#b8b0c6');
+  return lvSvg(s, 'Dinámica suave y fuerte');
+}
+function lvPalmMute() {
+  let s = lvText(320, 52, 'Palm mute: mano junto al puente', 27, '#f7f3ea', 'middle', 880);
+  s += '<rect x="430" y="130" width="90" height="190" rx="14" fill="#cfc9ba"/>';
+  s += lvText(475, 352, 'puente', 18, '#b8b0c6');
+  for (let k = 0; k < 6; k++) {
+    const y = 152 + k * 29;
+    s += '<line x1="80" y1="' + y + '" x2="560" y2="' + y + '" stroke="#e8e2d2" stroke-width="' + (5.4 - k * 0.65) + '"/>';
+  }
+  s += '<path d="M300 105 C385 88 455 132 462 205 C438 262 330 275 272 228 C232 196 242 120 300 105 Z" fill="#f2c49b"/>';
+  s += '<path d="M272 228 C330 262 420 258 462 205 L462 245 C400 300 300 292 252 252 Z" fill="#e8b58c"/>';
+  s += lvText(250, 92, 'borde de la mano, sin apretar', 18, '#f2c49b');
+  [0, 1, 2, 3].forEach(i => {
+    s += '<rect x="' + (105 + i * 42) + '" y="352" width="28" height="26" rx="7" fill="#2dd4bf"/>';
+    s += '<rect x="' + (330 + i * 42) + '" y="326" width="28" height="52" rx="7" fill="#e028e0"/>';
+  });
+  s += lvText(168, 405, 'con mute: corto', 16, '#2dd4bf') + lvText(392, 405, 'abierto: suena', 16, '#f0a6f0');
+  return lvSvg(s, 'Palm mute junto al puente');
+}
+function lvPenta(mode) {
+  let s = lvText(320, 50, mode === 'silencio' ? 'El silencio también toca' : 'Tu mapa para improvisar rock', 27, '#f7f3ea', 'middle', 880);
+  const x0 = 105, y0 = 92, w = 430, h = 238;
+  s += '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + h + '" rx="12" fill="#6f4525"/>';
+  for (let f = 0; f <= 4; f++) {
+    const x = x0 + f * w / 4;
+    s += '<line x1="' + x + '" y1="' + y0 + '" x2="' + x + '" y2="' + (y0 + h) + '" stroke="#d9d4c8" stroke-width="5"/>';
+    if (f > 0) s += lvText(x - w / 8, y0 + h + 34, String(f + 11), 19, '#f7f3ea', 'middle', 850);
+  }
+  const box = [[0, 0], [3, 0], [0, 1], [2, 1], [0, 2], [2, 2], [0, 3], [2, 3], [0, 4], [3, 4], [0, 5], [3, 5]];
+  for (let si = 0; si < 6; si++) {
+    const y = y0 + (si + 0.5) * h / 6;
+    s += '<text x="62" y="' + (y + 8) + '" font-size="23" font-weight="920" fill="#f7f3ea">' + STRING_NAMES[si] + '</text>';
+    s += '<line x1="' + x0 + '" y1="' + y + '" x2="' + (x0 + w) + '" y2="' + y + '" stroke="#e8e2d2" stroke-width="' + (5.6 - si * 0.65) + '"/>';
+  }
+  box.forEach(([f, si], i) => {
+    const cx = x0 + (f + 0.5) * w / 4;
+    const cy = y0 + (si + 0.5) * h / 6;
+    const root = (OPEN_MIDI[si] + 12 + f) % 12 === 4;
+    const dim = mode === 'silencio' && i % 3 === 1;
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r="17" fill="' + (dim ? 'rgba(23,20,31,0.65)' : root ? '#f5b544' : '#2dd4bf') +
+      '" stroke="#fff" stroke-width="3"/>';
+    if (dim) s += lvText(cx, cy + 7, '·', 26, '#8d84a3', 'middle', 920);
+  });
+  s += lvText(320, 398, mode === 'silencio'
+    ? 'Toca, deja espacio, vuelve a tocar. No llenes todo.'
+    : 'Amarillo es E, tu casa. Verde es el mapa seguro.', 18, '#b8b0c6');
+  return lvSvg(s, 'Pentatónica menor en E');
+}
+function lvRoutine(active) {
+  const parts = [['Afina', '2 min', '#2dd4bf'], ['Cambios', '5 min', '#f5b544'], ['Rasgueo', '5 min', '#7dd3fc'], ['Canción', '8 min', '#e028e0']];
+  let s = lvText(320, 54, 'Tu rutina de 20 minutos', 27, '#f7f3ea', 'middle', 880);
+  let x = 62;
+  const widths = [78, 128, 128, 182];
+  parts.forEach(([label, mins, color], i) => {
+    const on = i === active;
+    s += '<rect x="' + x + '" y="150" width="' + widths[i] + '" height="112" rx="18" fill="' + (on ? color : 'rgba(255,255,255,0.06)') +
+      '" stroke="' + color + '" stroke-width="4"/>';
+    s += lvText(x + widths[i] / 2, 198, label, 21, on ? '#1d1206' : '#f7f3ea', 'middle', 900);
+    s += lvText(x + widths[i] / 2, 230, mins, 17, on ? '#1d1206' : '#b8b0c6');
+    x += widths[i] + 12;
+  });
+  s += '<line x1="62" y1="310" x2="578" y2="310" stroke="#3b3550" stroke-width="8" stroke-linecap="round"/>';
+  s += lvText(320, 360, 'Poco cada día le gana a mucho un solo día.', 19, '#f7f3ea');
+  s += lvText(320, 398, 'Registra la sesión en Progreso y cuida tu racha.', 18, '#b8b0c6');
+  return lvSvg(s, 'Rutina de práctica de 20 minutos');
+}
+function lvSpeed() {
+  let s = lvText(320, 54, 'Sube la velocidad por escalones', 27, '#f7f3ea', 'middle', 880);
+  [['50%', 130, 250], ['75%', 320, 185], ['100%', 510, 120]].forEach(([label, x, y], i) => {
+    s += '<rect x="' + (x - 78) + '" y="' + y + '" width="156" height="74" rx="18" fill="' + (i === 0 ? '#e028e0' : 'rgba(255,255,255,0.06)') +
+      '" stroke="' + (i === 0 ? '#e028e0' : '#3b3550') + '" stroke-width="4"/>';
+    s += lvText(x, y + 49, label, 34, '#f7f3ea', 'middle', 920);
+  });
+  s += '<path d="M205 250 L245 225 M395 185 L435 160" stroke="#2dd4bf" stroke-width="8" stroke-linecap="round"/>';
+  s += lvText(320, 378, 'Sube solo cuando el loop salga limpio dos veces.', 19, '#f7f3ea');
+  return lvSvg(s, 'Velocidades del modo tocar');
+}
+function lvTimer(title, sub) {
+  let s = lvText(320, 54, title, 27, '#f7f3ea', 'middle', 880);
+  s += '<circle cx="320" cy="215" r="105" fill="rgba(255,255,255,0.04)" stroke="#f5b544" stroke-width="9"/>';
+  s += '<line x1="320" y1="215" x2="320" y2="140" stroke="#f7f3ea" stroke-width="11" stroke-linecap="round"/>';
+  s += '<line x1="320" y1="215" x2="382" y2="248" stroke="#2dd4bf" stroke-width="11" stroke-linecap="round"/>';
+  s += '<circle cx="320" cy="215" r="15" fill="#f7f3ea"/>';
+  s += '<rect x="288" y="82" width="64" height="24" rx="10" fill="#f5b544"/>';
+  s += lvText(320, 378, sub, 19, '#b8b0c6');
+  return lvSvg(s, title);
+}
+function lessonVisual(lesson, step) {
+  const id = lesson.id;
+  const chord = name => ({ svg: neckSVG(name, { compact: true }), cap: 'El acorde ' + name + ' en tu mástil. El número es el dedo.' });
+  const V = (svg, cap) => ({ svg, cap });
+  if (id === 1) return [
+    V(lvStrings(-1), 'Primero el mapa: 6 cuerdas con nombre, de gruesa a fina.'),
+    V(lvControls('selector'), 'El selector cambia qué pastilla escucha tus cuerdas.'),
+    V(lvControls('volumen'), 'Volumen y tonos abiertos: así practicas con la app.'),
+    V(lvControls('tremolo'), 'La palanca espera. Hoy tu mano derecha solo rasguea.')
+  ][step];
+  if (id === 2) return [
+    V(lvPosture(), 'Espalda recta, guitarra en la pierna derecha, mástil arriba.'),
+    V(lvPick('grip'), 'La púa se agarra así: solo asoma la puntita.'),
+    V(lvPick('float'), 'La mano derecha flota sobre las pastillas.'),
+    V(lvPick('strum'), 'Rasgueo hacia abajo, despacio y parejo.')
+  ][step];
+  if (id === 3) return [
+    V(lvCable(), 'Cable de la guitarra a la PC. La app lo detecta sola.'),
+    V(lvTuner(0, 'centro'), 'Toca solo la sexta cuerda al aire: debe marcar E.'),
+    V(lvTuner(0, 'baja'), 'Baja: aprieta de a poco. Alta: afloja y vuelve a subir.'),
+    V(lvStrings(-1, 'Afina las 6, una por una'), 'E, A, D, G, B, e. Siempre subiendo hacia la nota.')
+  ][step];
+  if (id === 4) return [
+    V(lvMetronome(60), 'Metrónomo en 60: un toque por golpe.'),
+    V(lvStrings(0, 'Una cuerda por golpe'), 'De la sexta a la primera y de vuelta, sin apuro.'),
+    V(lvMetronome(80, 'Sube a 80 cuando salga parejo'), 'Tres rondas limpias y recién ahí subes.'),
+    V(lvTuner(5, 'centro'), 'La app te confirma cada nota por el cable.')
+  ][step];
+  if (id === 5) return [chord('Em'), chord('Em'),
+    V(lvTimer('Pon, levanta, vuelve a poner', '20 veces. La forma se aprende repitiendo.'), 'Tus dedos aprenden el camino de memoria.'),
+    V(lvMetronome(70, 'Em al pulso, 70 BPM'), 'Un rasgueo por compás, sin correr.')][step];
+  if (id === 6) return [chord('Am'), chord('Am'),
+    V(lvProgression(['Em', 'Am', 'Em', 'Am'], 'Em y Am sin parar'), 'Un compás cada uno, con metrónomo en 60.'),
+    V(lvTimer('Un minuto de cambios', 'Cuenta tus cambios y guarda tu primer récord.'), 'En Ritmo está el entrenador de cambios.')][step];
+  if (id === 7) return [chord('E'), chord('A'),
+    V(lvProgression(['Em', 'Am', 'E', 'A'], 'Cuatro acordes en rueda'), 'Un compás cada uno, sin detener la mano derecha.'),
+    V(lvStrum(['↓', '↓', '↓', '↓'], 'La mano derecha nunca para'), 'Si un cambio sale sucio, sigues. La izquierda alcanza.')][step];
+  if (id === 8) return [chord('D'), chord('G'),
+    V(lvProgression(['G', 'D', 'G', 'Em'], 'G con D, G con Em'), 'Son los cambios de Knockin On Heaven Door.'),
+    V(lvTimer('G a D por un minuto', 'Guarda tu récord en el entrenador.'), 'Cambios limpios valen más que cambios rápidos.')][step];
+  if (id === 9) return [chord('C'), chord('Bm7'),
+    V(lvProgression(['A', 'Bm7', 'D', 'A'], "What's Up? en loop"), 'Modo tocar al 50 por ciento para empezar.'),
+    V(lvSpeed(), '50, luego 75, luego 100. Sin saltar escalones.')][step];
+  if (id === 10) return [
+    V(lvStrum(['↓', '↓', '↑', '↑', '↓', '↑'], 'El patrón que suena a canción'), 'Primero con cuerdas tapadas, metrónomo en 70.'),
+    V(lvStrum(['↓', '↑', '↓', '↑'], 'La mano es un péndulo', 'Baja en los tiempos, sube entre tiempos.'), 'El movimiento nunca se detiene.'),
+    V(lvProgression(['Em7', 'G', 'Dsus4', 'A7sus4'], 'Wonderwall con ese patrón'), 'Capo en el traste 2 si tienes. Sin capo, igual la forma.'),
+    V(lvProgression(['Am', 'F', 'Dm', 'G'], 'Mr. Jones en loop'), 'F simplificado al principio, completo después.')][step];
+  if (id === 11) return [chord('A5'),
+    V(lvProgression(['F5', 'G5', 'A5'], 'La misma forma se mueve', 'Traste 1 es F5, traste 3 es G5, traste 5 es A5.'), 'Una forma, todo el mástil.'),
+    V(lvProgression(['C5', 'G5', 'A5', 'F5'], 'All The Small Things'), 'Golpes cortos hacia abajo, parejos.'),
+    V(lvDynamics(), 'Verso suave, coro fuerte. Eso es la canción.')][step];
+  if (id === 12) return [
+    V(lvPalmMute(), 'El borde de la mano toca las cuerdas junto al puente.'),
+    V(lvPalmMute(), 'Con mute suena corto y percusivo.'),
+    V(lvStrum(['↓', '↓', '↓', '↓'], '4 con mute, 4 abiertos', 'Al metrónomo, sin perder el pulso.'), 'El contraste es el efecto.'),
+    V(lvDynamics(), 'Ese motor mueve Self Esteem y Teen Spirit.')][step];
+  if (id === 13) return [
+    V(lvPenta('mapa'), 'La caja de la pentatónica menor en E.'),
+    V(lvPenta('mapa'), 'Sube y baja la caja, una nota por golpe.'),
+    V(lvPenta('mapa'), 'Notas del mapa sobre un loop: no hay nota mala.'),
+    V(lvPenta('silencio'), 'Deja espacios. El silencio también toca.')][step];
+  return [V(lvRoutine(0), 'Dos minutos de afinación y a tocar.'),
+    V(lvRoutine(1), 'Cinco minutos con tu par de acordes más débil.'),
+    V(lvRoutine(2), 'Cinco minutos de rasgueo subiendo de a poco.'),
+    V(lvRoutine(3), 'Ocho minutos de canción. Registra tu sesión.')][step];
+}
+
 const LESSON_CHORD = { 5: 'Em', 6: 'Am', 7: 'E', 8: 'G', 9: 'C', 11: 'A5' };
 let currentLesson = 1;
 let currentStep = 0;
@@ -467,17 +882,15 @@ function renderLecciones() {
   const stars = store.state.lessons[lesson.id] || 0;
   const totalSteps = lesson.steps.length;
   const onLast = currentStep >= totalSteps;
-  const chordName = LESSON_CHORD[lesson.id];
+  const visual = lessonVisual(lesson, Math.min(currentStep, totalSteps - 1));
   let body;
   if (!onLast) {
     body =
       '<div class="lesson-body">' +
         '<div><div class="lesson-step-label">Paso ' + (currentStep + 1) + ' de ' + totalSteps + '</div>' +
         '<p class="lesson-step-text">' + esc(lesson.steps[currentStep]) + '</p></div>' +
-        (chordName
-          ? '<div class="lesson-visual">' + neckSVG(chordName, { compact: true }) +
-            '<div class="visual-cap">El acorde ' + esc(chordName) + ' en el mástil. El número es el dedo.</div></div>'
-          : '') +
+        '<div class="lesson-visual">' + visual.svg +
+          '<div class="visual-cap">' + esc(visual.cap) + '</div></div>' +
       '</div>' +
       '<div class="lesson-nav">' +
         '<button class="btn btn-ghost" id="stepBack" type="button" ' + (currentStep === 0 ? 'disabled' : '') + '>Anterior</button>' +
@@ -495,7 +908,8 @@ function renderLecciones() {
           [1, 2, 3].map(n => '<button class="star-btn' + (n <= stars ? ' on' : '') + '" data-stars="' + n + '" type="button" aria-label="' + n + ' estrellas">★</button>').join('') +
           '<span style="color:var(--muted);font-size:15px;font-weight:650">1 estrella: lo intenté · 2: salió · 3: salió limpio</span>' +
         '</div></div>' +
-        (chordName ? '<div class="lesson-visual">' + neckSVG(chordName, { compact: true }) + '</div>' : '') +
+        '<div class="lesson-visual">' + visual.svg +
+          '<div class="visual-cap">' + esc(visual.cap) + '</div></div>' +
       '</div>' +
       '<div class="lesson-nav">' +
         '<button class="btn btn-ghost" id="stepBack" type="button">Repasar pasos</button>' +
@@ -573,6 +987,7 @@ function renderAcordes() {
             '<button class="btn btn-small btn-magenta" id="playStrum" type="button">Escuchar rasgueo</button>' +
             '<button class="btn btn-small btn-ghost" id="checkChord" type="button">Revisar mi acorde</button>' +
             '<button class="btn btn-small btn-ghost" id="bookToggle" type="button">' + (showBookDiagram ? 'Ver el mástil real' : 'Ver diagrama de libro') + '</button>' +
+            (showBookDiagram ? '' : neckViewToggleHTML()) +
           '</div>' +
         '</div>' +
         '<div class="chord-main">' +
@@ -595,6 +1010,7 @@ function renderAcordes() {
   $('#playArpeggio').addEventListener('click', () => AE.playChord(chordFreqs(selectedChord), true));
   $('#playStrum').addEventListener('click', () => AE.playChord(chordFreqs(selectedChord), false));
   $('#bookToggle').addEventListener('click', () => { showBookDiagram = !showBookDiagram; renderAcordes(); });
+  bindNeckViewToggle(renderAcordes);
   $('#checkChord').addEventListener('click', () => {
     const c = DATA.chords[selectedChord];
     const expected = c.frets.map((fret, si) => fret < 0 ? null : { string: STRING_NAMES[si], midi: OPEN_MIDI[si] + fret }).filter(Boolean);
@@ -1279,7 +1695,7 @@ function renderPlay() {
       '<div class="play-top">' +
         '<span class="pt-title">' + esc(play.song.title) + '</span>' +
         '<span class="pt-meta">' + esc(current.section) + ' · ' + Math.round(play.song.bpm * play.speed) + ' BPM · un acorde por compás de 4 golpes</span>' +
-        '<span style="margin-left:auto"></span>' +
+        '<span style="margin-left:auto"></span>' + neckViewToggleHTML() +
         '<button class="btn btn-small btn-ghost" id="playCloseTop" type="button">Salir</button>' +
       '</div>' +
       '<div class="play-strip" aria-label="Progresión de la sección">' + strip + '</div>' +
@@ -1309,6 +1725,7 @@ function renderPlay() {
     '</div>';
   const close = () => { stopPlay(false); $('#playOverlay').classList.add('hidden'); };
   $('#playCloseTop').addEventListener('click', close);
+  bindNeckViewToggle(renderPlay);
   $('#playToggle').addEventListener('click', () => play.timer ? stopPlay() : startPlay());
   $$('#playOverlay [data-speed]').forEach(btn => btn.addEventListener('click', () => {
     play.speed = Number(btn.dataset.speed);
@@ -1585,13 +2002,15 @@ AE.onPitch((freq, note) => {
 function applyHashRoute() {
   const hash = (location.hash || '').replace(/^#/, '');
   if (!hash) { goScreen('inicio'); return; }
-  const [screen, arg] = hash.split('/');
+  const [screen, arg, extra] = hash.split('/');
+  if (extra === 'perspectiva' || extra === 'frente') setNeckView(extra);
   if (screen === 'acordes' && arg && DATA.chords[arg]) {
     selectedChord = arg;
     goScreen('acordes');
   } else if (screen === 'lecciones' && arg) {
     currentLesson = Math.min(14, Math.max(1, Number(arg) || 1));
-    currentStep = 0;
+    const lesson = DATA.lessons.find(l => l.id === currentLesson);
+    currentStep = Math.min(lesson.steps.length - 1, Math.max(0, (Number(extra) || 1) - 1));
     goScreen('lecciones');
   } else if (screen === 'tocar' && arg) {
     goScreen('canciones');

@@ -34,7 +34,9 @@ $Shell = New-Object -ComObject WScript.Shell
 $Shortcut = $Shell.CreateShortcut($ShortcutPath)
 $Shortcut.TargetPath = $Exe
 $Shortcut.WorkingDirectory = $Destino
-$Shortcut.Description = "Curso de guitarra de Carlos con afinador por cable USB"
+$Shortcut.Description = "GuitarCoach, tu guitarra paso a paso"
+$Icono = Join-Path $Destino "guitarcoach.ico"
+if (Test-Path $Icono) { $Shortcut.IconLocation = "$Icono,0" }
 $Shortcut.Save()
 
 # Desbloquea los archivos descargados para reducir avisos repetidos.

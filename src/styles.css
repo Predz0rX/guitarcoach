@@ -602,3 +602,22 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .chord-main { grid-template-columns: minmax(0, 1fr) 300px; }
   .play-main { grid-template-columns: minmax(0, 1fr) 340px; }
 }
+
+/* 2.1: interruptor de vista del mastil y graficos de leccion */
+.view-toggle { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); }
+.view-btn { border: 0; cursor: pointer; padding: 7px 13px; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 13.5px; font-weight: 750; }
+.view-btn.sel { background: var(--amber); color: #241503; }
+.lesson-visual { width: 540px; max-width: 40vw; }
+.lesson-visual svg { width: 100%; height: auto; display: block; max-height: 54vh; }
+@media (max-height: 820px) {
+  .lesson-visual svg { max-height: 46vh; }
+  .lesson-step-text { font-size: 23px; }
+}
+.lesson-body { grid-template-columns: minmax(235px, 0.82fr) minmax(0, 1.18fr); }
+.lesson-visual { width: 100%; max-width: 620px; justify-self: end; }
+@media (max-width: 1500px) {
+  .lesson-stage { padding: 20px 26px; }
+  .lesson-stage h2 { font-size: 30px; }
+  .lesson-goal { font-size: 15.5px; }
+  .lesson-step-text { font-size: 22px; line-height: 1.36; }
+}

@@ -1,11 +1,11 @@
 {
   "name": "guitarcoach",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "App de guitarra de Carlos: curso desde cero, afinador por cable USB, biblioteca de canciones",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "pack:win": "electron-packager . AppGuitarraCarlos --platform=win32 --arch=x64 --out=dist --overwrite --prune=true --ignore=\"^/dist\" --ignore=\"^/installer\" --ignore=\"^/scripts\" --ignore=\"^/datos\" --ignore=\"^/node_modules\" --ignore=\"package-lock.json\"",
+    "pack:win": "electron-packager . AppGuitarraCarlos --icon=assets/guitarcoach.ico --platform=win32 --arch=x64 --out=dist --overwrite --prune=true --ignore=\"^/dist\" --ignore=\"^/installer\" --ignore=\"^/scripts\" --ignore=\"^/datos\" --ignore=\"^/node_modules\" --ignore=\"package-lock.json\"",
     "test": "node scripts/verificar.js"
   },
   "devDependencies": {
