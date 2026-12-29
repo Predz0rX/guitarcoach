@@ -316,7 +316,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .chord-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 318px; gap: 22px; align-items: center; padding-top: 8px; }
 .neck-wrap { min-width: 0; }
 .neck-wrap svg { width: 100%; height: auto; display: block; }
-.play-now .neck-wrap svg, .play-next-card .neck-wrap svg { max-height: 40vh; margin: 0 auto; }
+.play-now .neck-wrap svg { max-height: 34vh; margin: 0 auto; }
+.play-next-card .neck-wrap svg { max-height: 30vh; margin: 0 auto; }
 .finger-steps { display: flex; flex-direction: column; gap: 10px; }
 .finger-steps h4 { margin: 0 0 2px; font-size: 15px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--amber); }
 .finger-step {
@@ -481,7 +482,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .play-sheet {
   width: min(1560px, 100%); display: flex; flex-direction: column;
-  padding: 22px 30px 20px; min-height: 0;
+  padding: 22px 30px 20px; min-height: 0; overflow: hidden;
 }
 .play-top { display: flex; align-items: center; gap: 16px; flex: none; }
 .play-top .pt-title { font-size: 25px; font-weight: 880; }
@@ -504,15 +505,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: rgba(245,181,68,.14); border-color: var(--amber); color: var(--amber2);
 }
 .strip-arrow { align-self: center; color: var(--faint); font-size: 24px; font-weight: 800; }
-.play-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 28px; align-items: center; }
+.play-main { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 28px; align-items: center; overflow: hidden; }
+.play-now { min-width: 0; min-height: 0; }
 .play-now-head { display: flex; align-items: baseline; gap: 16px; }
 .play-label { font-size: 13px; font-weight: 850; letter-spacing: 1.8px; text-transform: uppercase; color: var(--magenta); }
 .play-label.next-label { color: var(--amber); }
 .play-chord-name { font-size: 64px; font-weight: 920; line-height: 1; }
-.play-now .finger-steps { margin-top: 14px; }
-.play-now .finger-steps-row { display: flex; gap: 10px; flex-wrap: wrap; }
-.play-now .finger-step { padding: 9px 14px 9px 10px; font-size: 14.5px; border-radius: 99px; }
-.play-now .finger-dot { width: 32px; height: 32px; font-size: 16px; border-width: 2px; }
+.play-fingers { flex: none; display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.play-fingers .finger-steps-row { display: flex; gap: 10px; flex-wrap: nowrap; }
+.play-fingers .finger-step { flex: 1 1 0; min-width: 0; padding: 9px 16px 9px 10px; font-size: 14.5px; border-radius: 99px; }
+.play-fingers .finger-dot { width: 34px; height: 34px; font-size: 16px; border-width: 2px; }
+.play-fingers .fs-icon { width: 34px; height: 34px; font-size: 22px; }
 .play-next-card {
   border: 2px solid rgba(245,181,68,.45); border-radius: 22px;
   background: linear-gradient(165deg, rgba(245,181,68,.1), var(--panel));
@@ -524,7 +527,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .play-next-name { font-size: 52px; font-weight: 920; line-height: 1.05; margin: 4px 0 8px; }
 .play-next-hint { color: var(--muted); font-size: 15px; font-weight: 650; margin-top: 10px; line-height: 1.45; }
-.beat-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; flex: none; }
+.beat-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; flex: none; }
 .beat-bar span { height: 18px; border-radius: 99px; background: rgba(255,255,255,.1); transition: background .1s; }
 .beat-bar span.on { background: linear-gradient(90deg, var(--amber), #e08a2e); }
 .beat-bar span.warn { background: var(--magenta); }
@@ -586,11 +589,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .play-strip { margin: 10px 0 2px; }
   .strip-chord { min-width: 108px; padding: 8px 14px 6px; }
   .strip-chord b { font-size: 25px; }
-  .play-now .neck-wrap svg, .play-next-card .neck-wrap svg { max-height: 28.5vh; }
-  .play-now .finger-step small { display: none; }
+  .play-now .neck-wrap svg { max-height: 27vh; }
+  .play-next-card .neck-wrap svg { max-height: 21vh; }
+  .play-fingers .finger-step small { display: none; }
   .play-next-hint { font-size: 13.5px; }
-  .play-now .finger-step { font-size: 13px; padding: 7px 11px 7px 8px; }
-  .play-now .finger-steps { margin-top: 8px; }
+  .play-fingers .finger-step { font-size: 13px; padding: 6px 12px 6px 7px; }
+  .play-fingers .finger-dot, .play-fingers .fs-icon { width: 28px; height: 28px; font-size: 14px; }
+  .play-fingers { margin-top: 10px; gap: 8px; }
+  .play-next-card { padding: 14px 18px; }
+  .beat-bar { margin-top: 10px; }
+  .beat-bar span { height: 14px; }
   .beat-label { font-size: 16.5px; min-height: 23px; margin-top: 7px; }
   .play-controls { margin-top: 8px; }
   .play-controls .btn { padding: 10px 16px; }

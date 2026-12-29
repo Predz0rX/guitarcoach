@@ -238,7 +238,7 @@ function neckSVG(name, opts) {
 }
 
 /* Pasos de dedos en lenguaje de cero, una linea por dedo */
-function fingerSteps(name, compact) {
+function fingerSteps(name, compact, part) {
   const chord = DATA.chords[name];
   if (!chord) return '';
   const steps = [];
@@ -246,7 +246,7 @@ function fingerSteps(name, compact) {
     if (fret > 0) {
       const finger = chord.fingers[si] || 1;
       steps.push({
-        dot: finger, color: FINGER_COLORS[finger],
+        kind: 'finger', dot: finger, color: FINGER_COLORS[finger],
         html: '<b>Dedo ' + finger + ', ' + FINGER_NAMES[finger] + '</b>' +
           '<small>Cuerda ' + STRING_NAMES[si] + ', ' + STRING_DESC[si] + ' · traste ' + fret + '</small>'
       });
@@ -256,21 +256,22 @@ function fingerSteps(name, compact) {
   const muted = chord.frets.map((f, si) => f < 0 ? STRING_NAMES[si] : null).filter(Boolean);
   if (open.length) {
     steps.push({
-      icon: 'O', cls: 'fs-o',
+      kind: 'meta', icon: 'O', cls: 'fs-o',
       html: '<b>Suena sin dedo: ' + open.join(', ') + '</b><small>Esas cuerdas van al aire, no las toques con la izquierda</small>'
     });
   }
   if (muted.length) {
     steps.push({
-      icon: 'X', cls: 'fs-x',
+      kind: 'meta', icon: 'X', cls: 'fs-x',
       html: '<b>Esta no suena: ' + muted.join(', ') + '</b><small>No la ataques, o tápala suave con un dedo</small>'
     });
   }
   steps.push({
-    icon: '↓', cls: '', color: '#2dd4bf',
+    kind: 'meta', icon: '↓', cls: '', color: '#2dd4bf',
     html: '<b>Rasguea hacia abajo</b><small>De la cuerda gruesa a la fina, como marca la flecha</small>'
   });
-  return steps.map(st =>
+  const shown = part ? steps.filter(st => st.kind === part) : steps;
+  return shown.map(st =>
     '<div class="finger-step">' +
     (st.dot
       ? '<span class="finger-dot" style="background:' + st.color + '">' + st.dot + '</span>'
@@ -1704,7 +1705,6 @@ function renderPlay() {
           '<div class="play-now-head"><span class="play-label">Ahora tocas</span>' +
           '<span class="play-chord-name">' + esc(current.chord) + '</span></div>' +
           '<div class="neck-wrap">' + neckSVG(current.chord, { compact: true }) + '</div>' +
-          '<div class="finger-steps"><div class="finger-steps-row">' + fingerSteps(current.chord, true) + '</div></div>' +
         '</div>' +
         '<div class="play-next-card" id="playNextCard">' +
           '<div class="play-label next-label">Prepárate, sigue</div>' +
@@ -1712,6 +1712,10 @@ function renderPlay() {
           '<div class="neck-wrap">' + neckSVG(next.chord, { compact: true }) + '</div>' +
           '<div class="play-next-hint">Ve poniendo los dedos en esta forma antes de que llegue el cambio.</div>' +
         '</div>' +
+      '</div>' +
+      '<div class="play-fingers">' +
+        '<div class="finger-steps-row play-finger-row">' + fingerSteps(current.chord, true, 'finger') + '</div>' +
+        '<div class="finger-steps-row play-meta-row">' + fingerSteps(current.chord, true, 'meta') + '</div>' +
       '</div>' +
       '<div class="beat-bar" id="playBeats">' + '<span></span>'.repeat(4) + '</div>' +
       '<div class="beat-label" id="playBeatLabel">' + (play.timer ? '' : 'Toca Tocar: cuenta de 4 golpes y arranca el primer acorde.') + '</div>' +
