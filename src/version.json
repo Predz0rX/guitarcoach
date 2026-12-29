@@ -1,0 +1,15 @@
+{
+  "branch": "main",
+  "files": [
+    "src/app.js",
+    "src/audio.js",
+    "src/data.js",
+    "src/index.html",
+    "src/main.js",
+    "src/preload.js",
+    "src/styles.css",
+    "src/version.json"
+  ],
+  "repo": "Predz0rX/guitarcoach",
+  "version": "1.2.0"
+}

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'">
+<title>App de guitarra de Carlos</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">G</div>
+    <div>
+      <h1>Tu guitarra, paso a paso</h1>
+      <p>Curso desde cero para tu Squier Stratocaster, con tus 57 canciones.</p>
+    </div>
+  </div>
+  <div class="audio-box" aria-live="polite">
+    <div id="audioStatus" class="audio-status waiting">Buscando tu cable...</div>
+    <div class="audio-row">
+      <select id="audioInput" aria-label="Entrada de audio"></select>
+      <button id="testInputBtn" class="btn small" type="button">Probar entrada</button>
+      <button id="toggleListenBtn" class="btn small ghost" type="button">Pausar escucha</button>
+    </div>
+    <div class="level-wrap"><div id="levelBar" class="level-bar"></div></div>
+    <div id="audioHint" class="audio-hint">Conecta el cable de Ubisoft y toca: la app lo detecta sola.</div>
+    <div class="audio-row" style="margin-top:10px">
+      <button id="monitorBtn" class="btn small" type="button">Escuchar mi guitarra</button>
+      <button id="toneCleanBtn" class="btn small" type="button">Limpio</button>
+      <button id="toneRockBtn" class="btn small ghost" type="button">Rock</button>
+      <label class="audio-hint" for="monitorVolume">Volumen</label>
+      <input id="monitorVolume" type="range" min="0" max="100" value="60" style="width:130px">
+    </div>
+    <div class="audio-row" style="margin-top:6px">
+      <select id="audioOutput" aria-label="Salida de audio"></select>
+      <span id="monitorStatus" class="audio-hint">Monitor apagado. Con audífonos suena mejor y sin feedback; con speakers, volumen bajo.</span>
+    </div>
+    <div class="audio-row" style="margin-top:8px">
+      <button id="updateBtn" class="btn small ghost" type="button">Actualizar</button>
+      <span id="updateStatus" class="audio-hint">Buscando actualizaciones...</span>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="ruta" type="button">Ruta de lecciones</button>
+  <button class="tab" data-tab="mastil" type="button">Mástil visual</button>
+  <button class="tab" data-tab="acordes" type="button">Acordes</button>
+  <button class="tab" data-tab="afinador" type="button">Afinador</button>
+  <button class="tab" data-tab="ritmo" type="button">Ritmo</button>
+  <button class="tab" data-tab="canciones" type="button">Canciones</button>
+  <button class="tab" data-tab="progreso" type="button">Progreso</button>
+</nav>
+
+<main>
+  <section id="tab-ruta" class="panel active"></section>
+  <section id="tab-mastil" class="panel"></section>
+  <section id="tab-acordes" class="panel"></section>
+  <section id="tab-afinador" class="panel"></section>
+  <section id="tab-ritmo" class="panel"></section>
+  <section id="tab-canciones" class="panel"></section>
+  <section id="tab-progreso" class="panel"></section>
+</main>
+
+<div id="playOverlay" class="overlay hidden" role="dialog" aria-modal="true"></div>
+<div id="songEditor" class="overlay hidden" role="dialog" aria-modal="true"></div>
+<div id="toast" class="toast hidden" aria-live="polite"></div>
+
+<script src="data.js"></script>
+<script src="audio.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
